@@ -53,6 +53,10 @@ input::placeholder,textarea::placeholder{color:#b3b9bf}
 textarea{min-height:84px;resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-color:transparent}
 .hint{font-size:12px;color:var(--ink3);margin-top:4px}
+.chk{display:flex;align-items:center;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:15px;color:var(--ink);font-weight:500;min-height:48px}
+.chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--ac);cursor:pointer}
+.chk:has(input:checked){border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.chip.photo{background:var(--orgs);color:#b06d00}
 .aw{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:8px;align-items:end}
 .x{border:0;background:var(--line2);color:var(--ink3);border-radius:8px;height:44px;cursor:pointer;font-size:18px}
 .add{border:1px dashed #cdd3d8;background:none;color:var(--ac);border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:40px}
@@ -159,6 +163,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
           <div><label for="ev_place">장소</label><input id="ev_place" placeholder="예: 동관 6층 대강당"></div>
           <div><label for="ev_date">날짜 <b>*</b></label><input type="date" id="ev_date"></div>
           <div><label for="ev_end">종료일 (여러 날일 때)</label><input type="date" id="ev_end"></div>
+          <div class="full"><label class="chk" for="ev_photo"><input type="checkbox" id="ev_photo">홍보팀 사진 촬영을 요청합니다</label></div>
         </div>
       </fieldset>
       <fieldset>
@@ -251,7 +256,7 @@ const collect=()=>{
     const aw=[...document.querySelectorAll('#awards .aw')].map(r=>{const o={};r.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>o.dept||o.name||o.role||o.pos);
     return {...base,aw,awardees:aw.map(a=>[a.dept,a.name,a.role,a.pos].filter(Boolean).join(' ')).join('\n'),date:v('dj_date'),prize:v('dj_prize'),conf:v('dj_conf'),titleEn:v('dj_en'),titleKo:v('dj_ko')};
   }
-  return {...base,name:v('ev_name'),host:v('ev_host'),place:v('ev_place'),date:v('ev_date'),end:v('ev_end'),theme:v('ev_theme'),sessions:v('ev_sess'),focus:v('ev_focus')};
+  return {...base,name:v('ev_name'),host:v('ev_host'),place:v('ev_place'),date:v('ev_date'),end:v('ev_end'),theme:v('ev_theme'),sessions:v('ev_sess'),focus:v('ev_focus'),photo:$('#ev_photo').checked?'TRUE':'FALSE'};
 };
 const missing=d=>{
   const m=[];
@@ -277,13 +282,14 @@ $('#f').addEventListener('submit',async e=>{
 /* 목록 */
 const CHECK={new:'미확인',ok:'확인완료'};
 const PUB={wait:'검토 전',yes:'기사화',hold:'보류',no:'미게재'};
+const wantPhoto=d=>/^(true|o|y|yes|필요|요청)$/i.test(String(d.photo??'').trim());
 const fmtD=s=>s?String(s).replace(/-/g,'.'):'';
 const title=d=>{if(d.kind!=='dj')return d.name||'';const l=String(d.awardees||'').split('\n').filter(Boolean);return `${l[0]||''}${l.length>1?` 외 ${l.length-1}명`:''} · ${d.conf||''}`};
 const dateStr=d=>fmtD(d.date)+(d.end&&d.end!==d.date?' ~ '+fmtD(d.end):'');
 const fields=d=>d.kind==='dj'?[
   ['수상자',d.awardees],['날짜',dateStr(d)],['수상명',d.prize],['학회·학술명',d.conf],['논문 (영문)',d.titleEn],['논문 (국문)',d.titleKo]
 ]:[
-  ['행사명',d.name],['주관·주최',d.host],['날짜',dateStr(d)],['장소',d.place],['전체 주제',d.theme],['세션명',d.sessions],['강조 세부 주제',d.focus]
+  ['행사명',d.name],['주관·주최',d.host],['날짜',dateStr(d)],['장소',d.place],['사진 촬영',wantPhoto(d)?'요청':''],['전체 주제',d.theme],['세션명',d.sessions],['강조 세부 주제',d.focus]
 ];
 const common=d=>[['작성자',d.writer],['연락처',admin?d.tel:''],['남긴 말',d.memo],['접수일',d.createdAt]];
 const dl=list=>`<dl>${list.filter(f=>f[1]).map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`;
@@ -305,7 +311,7 @@ function render(){
 <button class="row" type="button" aria-expanded="${op}">
 <span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span>
 <span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}${d.place?' · '+esc(d.place):''}</span></span>
-<span class="chips"><span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${r.issue?' · '+esc(r.issue):''}</span></span>
+<span class="chips">${wantPhoto(d)?'<span class="chip photo">사진 촬영 요청</span>':''}<span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${r.issue?' · '+esc(r.issue):''}</span></span>
 <span class="arr" aria-hidden="true">▼</span>
 </button>
 <div class="det">
