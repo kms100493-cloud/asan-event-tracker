@@ -114,7 +114,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
 <header>
   <div>
     <div class="ttlrow"><h1>병원보 동정·행사 접수</h1><span class="badge">접수 중</span></div>
-    <p class="sub">서울아산병원 홍보팀 · 수상·학술 동정과 부서 행사 소식을 받아 검토 후 병원보에 소개합니다</p>
+    <p class="sub">서울아산병원 홍보팀 · 수상·학술 동정과 부서 행사 소식을 받아 검토 후 병원보에 소개합니다. 접수되면 담당자가 연락드립니다.</p>
     <p class="credit">제작: 김미소</p>
   </div>
   <button class="lock" id="lockBtn" type="button"></button>
@@ -228,7 +228,7 @@ const call=async body=>{
 
 /* 탭 */
 const show=t=>{$('#tabForm').setAttribute('aria-selected',t==='f');$('#tabList').setAttribute('aria-selected',t==='l');$('#viewForm').hidden=t!=='f';$('#viewList').hidden=t!=='l'};
-$('#tabForm').onclick=()=>show('f');$('#tabList').onclick=()=>{if(!admin){openLogin();return}show('l');load()};
+$('#tabForm').onclick=()=>show('f');$('#tabList').onclick=()=>{show('l');load()};
 
 /* 유형 전환 */
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fDj').hidden=kind!=='dj';$('#fEv').hidden=kind!=='ev';$('#msg').textContent=''});
@@ -354,10 +354,9 @@ const ICON_L='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 const ICON_U='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
 function setLock(){const b=$('#lockBtn');b.innerHTML=admin?ICON_U+'홍보팀 모드 · 로그아웃':ICON_L+'홍보팀 로그인';b.classList.toggle('on',admin)}
 setLock();
-$('#lockBtn').onclick=()=>{if(admin){admin=false;pw='';try{sessionStorage.removeItem('pw')}catch(e){}setLock();docs=null;show('f');render();return}
+$('#lockBtn').onclick=()=>{if(admin){admin=false;pw='';try{sessionStorage.removeItem('pw')}catch(e){}setLock();docs&&docs.forEach(d=>d.tel='');render();return}
   $('#pw').value='';$('#pwMsg').textContent='';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
 $('#pwCancel').onclick=()=>$('#dlg').close();
-const openLogin=()=>{$('#pw').value='';$('#pwMsg').textContent='';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();
   const tryPw=$('#pw').value;$('#pwMsg').textContent='확인 중…';
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'login',pw:tryPw})}).then(x=>x.json());
