@@ -129,6 +129,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" id="tabForm" aria-selected="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>접수하기</button>
   <button class="tab" role="tab" id="tabList" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h8M5 8h8M5 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg>접수 현황<span class="n" id="cnt">0</span></button>
+  <button class="tab" role="tab" id="tabMine" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.8-2.2 2.6-3.5 5-3.5s4.2 1.3 5 3.5"/></svg>내 접수 조회</button>
 </div>
 
 <section id="viewForm" class="card">
@@ -181,8 +182,8 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
     <fieldset>
       <legend>작성자</legend><p class="ch">작성자</p><p class="cap">확인이 필요할 때 홍보팀이 연락드립니다. 연락처는 홍보팀만 볼 수 있어요.</p>
       <div class="grid">
-        <div><label for="w_name">이름·소속 <b>*</b></label><input id="w_name" placeholder="예: 홍길동 / 심장내과"></div>
-        <div><label for="w_tel">연락처 (내선)</label><input id="w_tel" inputmode="tel"></div>
+        <div><label for="w_name">담당자 이름·소속 <b>*</b></label><input id="w_name" placeholder="예: 홍길동 / 심장내과"></div>
+        <div><label for="w_tel">내선번호 <b>*</b></label><input id="w_tel" inputmode="tel" placeholder="예: 1234"></div>
         <div class="full"><label for="w_memo">홍보팀에 남길 말</label><textarea id="w_memo" rows="2" placeholder="사진 보유 여부, 게재 희망 호 등"></textarea></div>
       </div>
     </fieldset>
@@ -200,6 +201,16 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
   </div>
   <p class="note" id="state"></p>
   <div id="list"></div>
+</section>
+<section id="viewMine" class="card" hidden>
+  <p class="ch">내 접수 조회</p>
+  <p class="cap">접수할 때 적은 내선번호를 입력하면 그 번호로 접수된 동정·행사가 보입니다.</p>
+  <div class="bar">
+    <input id="mineTel" inputmode="tel" placeholder="내선번호 (예: 1234)" aria-label="내선번호">
+    <button class="sm pri" id="mineBtn" type="button">내 행사 조회하기</button>
+  </div>
+  <p class="note" id="mineMsg"></p>
+  <div id="mineList"></div>
 </section>
 </div>
 
@@ -234,8 +245,9 @@ const call=async body=>{
 };
 
 /* 탭 */
-const show=t=>{$('#tabForm').setAttribute('aria-selected',t==='f');$('#tabList').setAttribute('aria-selected',t==='l');$('#viewForm').hidden=t!=='f';$('#viewList').hidden=t!=='l'};
-$('#tabForm').onclick=()=>show('f');$('#tabList').onclick=()=>{show('l');load()};
+const show=t=>{$('#tabForm').setAttribute('aria-selected',t==='f');$('#tabList').setAttribute('aria-selected',t==='l');$('#tabMine').setAttribute('aria-selected',t==='m');$('#viewForm').hidden=t!=='f';$('#viewList').hidden=t!=='l';$('#viewMine').hidden=t!=='m'};
+$('#tabForm').onclick=()=>show('f');$('#tabList').onclick=()=>{if(!admin){openLogin();return}show('l');load()};
+$('#tabMine').onclick=()=>show('m');
 
 /* 유형 전환 */
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fDj').hidden=kind!=='dj';$('#fEv').hidden=kind!=='ev';$('#msg').textContent=''});
@@ -264,7 +276,7 @@ const missing=d=>{
   const m=[];
   if(d.kind==='dj'){if(!d.aw.length||d.aw.some(a=>!a.dept||!a.name))m.push('수상자 진료과·이름');if(!d.date)m.push('날짜');if(!d.conf)m.push('학회명')}
   else{if(!d.name)m.push('행사명');if(!d.host)m.push('주관 부서');if(!d.date)m.push('날짜')}
-  if(!d.writer)m.push('작성자');return m;
+  if(!d.writer)m.push('담당자 이름');if(!d.tel)m.push('내선번호');return m;
 };
 const say=(t,err)=>{const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')};
 
@@ -341,6 +353,22 @@ async function load(){
 }
 $('#reload').onclick=load;
 
+/* 내 접수 조회 */
+const mineDigits=s=>String(s??'').replace(/\D/g,'');
+async function searchMine(){
+  const q=mineDigits($('#mineTel').value);
+  if(!q){$('#mineMsg').textContent='내선번호를 입력해 주세요.';return}
+  $('#mineMsg').textContent='조회 중…';$('#mineList').innerHTML='';
+  try{const res=await call({action:'list'});if(!res.ok)throw new Error(res.error);
+    const rows=(res.rows||[]).filter(d=>mineDigits(d.tel)===q).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+    $('#mineMsg').textContent=rows.length?rows.length+'건을 찾았습니다.':'이 내선번호로 접수된 건이 없습니다.';
+    $('#mineList').innerHTML=rows.map(d=>{const rv=d.review||{},ck=rv.check==='ok',pb=rv.pub||'wait';
+      return `<div class="item open"><div class="row" style="cursor:default"><span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span><span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}</span></span><span class="chips"><span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${rv.issue?' · '+esc(rv.issue):''}</span></span></div><div class="det" style="display:block">${dl([...fields(d),...common(d)])}</div></div>`}).join('');
+  }catch(err){$('#mineMsg').textContent='조회에 실패했습니다. 잠시 후 다시 시도해 주세요.'}
+}
+$('#mineBtn').onclick=searchMine;
+$('#mineTel').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchMine()}});
+
 $('#list').addEventListener('click',async e=>{
   const it=e.target.closest('.item');if(!it)return;const id=it.dataset.id;const rec=(docs||[]).find(x=>x.id===id);if(!rec)return;
   if(e.target.closest('.row')){open.has(id)?open.delete(id):open.add(id);render();return}
@@ -362,9 +390,10 @@ const ICON_L='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 const ICON_U='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
 function setLock(){const b=$('#lockBtn');b.innerHTML=admin?ICON_U+'홍보팀 모드 · 로그아웃':ICON_L+'홍보팀 로그인';b.classList.toggle('on',admin)}
 setLock();
-$('#lockBtn').onclick=()=>{if(admin){admin=false;pw='';try{sessionStorage.removeItem('pw')}catch(e){}setLock();docs&&docs.forEach(d=>d.tel='');render();return}
+$('#lockBtn').onclick=()=>{if(admin){admin=false;pw='';try{sessionStorage.removeItem('pw')}catch(e){}setLock();docs=null;show('f');render();return}
   $('#pw').value='';$('#pwMsg').textContent='';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
 $('#pwCancel').onclick=()=>$('#dlg').close();
+const openLogin=()=>{$('#pw').value='';$('#pwMsg').textContent='';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();
   const tryPw=$('#pw').value;$('#pwMsg').textContent='확인 중…';
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'login',pw:tryPw})}).then(x=>x.json());
