@@ -56,6 +56,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .chk{display:flex;align-items:center;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:15px;color:var(--ink);font-weight:500;min-height:48px}
 .chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--ac);cursor:pointer}
 .chk:has(input:checked){border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.pnote{display:none;margin:6px 2px 0;font-size:13px;color:var(--red)}
+.full:has(#ev_photo:checked) .pnote{display:block}
 .chip.photo{background:var(--orgs);color:#b06d00}
 .aw{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:8px;align-items:end}
 .x{border:0;background:var(--line2);color:var(--ink3);border-radius:8px;height:44px;cursor:pointer;font-size:18px}
@@ -163,7 +165,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
           <div><label for="ev_place">장소</label><input id="ev_place" placeholder="예: 동관 6층 대강당"></div>
           <div><label for="ev_date">날짜 <b>*</b></label><input type="date" id="ev_date"></div>
           <div><label for="ev_end">종료일 (여러 날일 때)</label><input type="date" id="ev_end"></div>
-          <div class="full"><label class="chk" for="ev_photo"><input type="checkbox" id="ev_photo">홍보팀 사진 촬영을 요청합니다</label></div>
+          <div class="full"><label class="chk" for="ev_photo"><input type="checkbox" id="ev_photo">홍보팀 사진 촬영을 요청합니다</label><p class="pnote" role="status">일정상 불가능할 경우 담당자에게 연락 드리겠습니다.</p></div>
         </div>
       </fieldset>
       <fieldset>
