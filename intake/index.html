@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>병원보 동정·행사 접수</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 홍보팀 내부 도구 — 담백하고 정돈된 업무 화면
+IDEA: 병원보 편집실의 원고 접수 대장
+PICTURE: 흰 카드 위 한 줄 서식, 접수 대장은 펼침 행
+COLOUR & TYPE: 옅은 회색 바탕, 흰 카드, 진녹색 한 가지 / Noto Sans KR
+LAYOUT: 헤더(제목·배지·메타) → 알약 탭 → 카드
+*/
+:root{color-scheme:light;--bg:#f6f7f8;--card:#fff;--line:#e4e7ea;--line2:#eef0f2;--ink:#1b1f23;--ink2:#4a525a;--ink3:#868e96;
+--ac:#0d5c4f;--acs:#e6f2ee;--acb:#dcf0ea;--red:#d9412f;--reds:#fdecea;--org:#e08a00;--orgs:#fff4e0;--blu:#4f7bb0;--blus:#eaf1f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,"Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+.wrap{max-width:880px;margin:0 auto;padding:36px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.ttlrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-size:28px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.02em}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ac);background:var(--acb);border-radius:999px;padding:4px 10px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#1fa57f}
+.sub{color:var(--ink2);margin:0;font-size:14px}
+.credit{color:var(--ink3);margin:2px 0 0;font-size:13px}
+.lock{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:40px}
+.lock svg{width:15px;height:15px}
+.lock.on{background:var(--acb);color:var(--ac);border-color:transparent}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:inherit;font-size:15px;font-weight:500;color:var(--ink2);cursor:pointer;min-height:42px}
+.tab svg{width:16px;height:16px}
+.tab[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab .n{font-size:12px;font-weight:600;background:var(--line2);color:var(--ink2);border-radius:999px;padding:1px 8px}
+.tab[aria-selected=true] .n{background:#ffffff26;color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+.ch{font-size:16px;font-weight:700;margin:0}
+.cap{font-size:13px;color:var(--ink3);margin:2px 0 14px}
+.seg{display:inline-flex;background:var(--line2);border-radius:10px;padding:4px;margin-bottom:22px}
+.seg button{border:0;background:none;font:inherit;font-weight:500;padding:8px 26px;border-radius:7px;color:var(--ink3);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+fieldset{border:0;border-top:1px solid var(--line2);padding:20px 0 0;margin:0 0 24px}
+fieldset:first-child{border-top:0;padding-top:0}
+legend{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:500}
+label b{color:var(--red);font-weight:500}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input::placeholder,textarea::placeholder{color:#b3b9bf}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-color:transparent}
+.hint{font-size:12px;color:var(--ink3);margin-top:4px}
+.aw{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:8px;align-items:end}
+.x{border:0;background:var(--line2);color:var(--ink3);border-radius:8px;height:44px;cursor:pointer;font-size:18px}
+.add{border:1px dashed #cdd3d8;background:none;color:var(--ac);border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:40px}
+.foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:20px}
+.go{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:13px 32px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.go:hover{background:#0a4d42}.go:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;color:var(--ac)}.msg.err{color:var(--red)}
+.sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;color:var(--ink2);cursor:pointer;min-height:36px;white-space:nowrap}
+.pill b{font-weight:700;margin-left:3px;color:var(--ink)}
+.pill[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.pill[aria-pressed=true] b{color:var(--ac)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.bar select,.bar input{width:auto;min-height:40px;padding:6px 10px;font-size:15px;background:var(--card)}
+.bar input{flex:1 1 200px}
+#list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item+.item{border-top:1px solid var(--line2)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto 14px;gap:12px;padding:14px 18px;cursor:pointer;align-items:center;background:none;border:0;width:100%;text-align:left;font:inherit;color:inherit}
+.row:hover{background:#fafbfb}
+.arr{color:var(--ink3);font-size:11px;transition:transform .15s}.item.open .arr{transform:rotate(180deg)}
+.type{font-size:12px;font-weight:600;border-radius:6px;padding:3px 0;text-align:center}
+.t-dj{background:var(--acs);color:var(--ac)}.t-ev{background:var(--blus);color:#3c659a}
+.ttl{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--ink3)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:12px;font-weight:500;border-radius:6px;padding:3px 8px;white-space:nowrap;background:var(--line2);color:var(--ink3)}
+.chip.ok{background:var(--acs);color:var(--ac)}.chip.wait{background:var(--orgs);color:#b06d00}.chip.no{background:var(--reds);color:var(--red)}
+.det{padding:0 18px 18px 78px;display:none}
+.item.open .det{display:block}
+.box{background:#f4f5f7;border:1px solid #e9ecef;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.box h4{margin:0 0 8px;font-size:13px;color:var(--ink2);font-weight:600}
+.box.pr{background:#eef6f3;border-color:#d6e9e2}.box.pr h4{color:var(--ac)}
+dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:5px 14px;margin:0;font-size:15px}
+dt{color:var(--ink3)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.adm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.adm .full{grid-column:1/-1}.adm input,.adm select{min-height:40px;padding:7px 10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sm{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:36px}
+.sm.pri{background:var(--ac);color:#fff;border-color:transparent}.sm.del{color:var(--red);margin-left:auto}
+.empty{color:var(--ink3);padding:48px 0;text-align:center;margin:0}
+.note{font-size:13px;color:var(--ink3);margin:0 0 10px}
+dialog{border:0;border-radius:14px;padding:24px;max-width:360px;width:calc(100% - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 60px #0003}
+dialog::backdrop{background:#1b1f2366}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3);text-align:right}
+[hidden]{display:none!important}
+@media(max-width:760px){.wrap{padding:24px 14px 60px}h1{font-size:24px}.card{padding:18px}}
+@media(max-width:640px){
+.grid,.adm{grid-template-columns:minmax(0,1fr)}
+.aw{grid-template-columns:1fr 1fr;padding:10px;background:var(--bg);border-radius:8px}.aw .x{grid-column:1/-1;height:36px}
+.row{grid-template-columns:44px minmax(0,1fr) 14px;padding:12px 14px}.chips{grid-column:2;grid-row:2;justify-content:flex-start}.arr{grid-column:3;grid-row:1}
+.det{padding:0 14px 14px}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:6px}
+.sum{flex-wrap:nowrap;overflow-x:auto}.pill{flex:none}dd{margin-bottom:8px}dt{font-size:13px}.go{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){.item.open .det{animation:fd .18s ease}@keyframes fd{from{opacity:0;transform:translateY(-3px)}}}
+@media(prefers-reduced-motion:reduce){.arr{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="ttlrow"><h1>병원보 동정·행사 접수</h1><span class="badge">접수 중</span></div>
+    <p class="sub">서울아산병원 홍보팀 · 수상·학술 동정과 부서 행사 소식을 받아 검토 후 병원보에 소개합니다</p>
+    <p class="credit">제작: 김미소</p>
+  </div>
+  <button class="lock" id="lockBtn" type="button"></button>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="tabForm" aria-selected="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>접수하기</button>
+  <button class="tab" role="tab" id="tabList" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h8M5 8h8M5 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg>접수 현황<span class="n" id="cnt">0</span></button>
+</div>
+
+<section id="viewForm" class="card">
+  <div class="seg" role="group" aria-label="접수 유형">
+    <button type="button" data-k="dj" aria-pressed="true">동정</button>
+    <button type="button" data-k="ev" aria-pressed="false">행사</button>
+  </div>
+
+  <form id="f" novalidate>
+    <div id="fDj">
+      <fieldset>
+        <legend>수상자</legend><p class="ch">수상자</p><p class="cap">공동 수상이면 수상자를 추가해 주세요.</p>
+        <div id="awards"></div>
+        <button type="button" class="add" id="addAw">+ 수상자 추가</button>
+      </fieldset>
+      <fieldset>
+        <legend>수상 내용</legend><p class="ch">수상 내용</p><p class="cap">학회명과 논문 제목은 공식 표기 그대로 적어주세요.</p>
+        <div class="grid">
+          <div><label for="dj_date">날짜 <b>*</b></label><input type="date" id="dj_date"></div>
+          <div><label for="dj_prize">수상명</label><input id="dj_prize" placeholder="예: 우수논문상, 젊은연구자상"></div>
+          <div class="full"><label for="dj_conf">학회 / 학술대회명 <b>*</b></label><input id="dj_conf"></div>
+          <div class="full"><label for="dj_en">논문 제목 (영문)</label><textarea id="dj_en" rows="2"></textarea></div>
+          <div class="full"><label for="dj_ko">논문 제목 (국문)</label><textarea id="dj_ko" rows="2"></textarea></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <div id="fEv" hidden>
+      <fieldset>
+        <legend>행사 개요</legend><p class="ch">행사 개요</p><p class="cap">부서명은 정식 명칭으로 적어주세요.</p>
+        <div class="grid">
+          <div class="full"><label for="ev_name">행사명 <b>*</b></label><input id="ev_name"></div>
+          <div><label for="ev_host">주관 / 주최 부서 <b>*</b></label><input id="ev_host"></div>
+          <div><label for="ev_place">장소</label><input id="ev_place" placeholder="예: 동관 6층 대강당"></div>
+          <div><label for="ev_date">날짜 <b>*</b></label><input type="date" id="ev_date"></div>
+          <div><label for="ev_end">종료일 (여러 날일 때)</label><input type="date" id="ev_end"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>주제</legend><p class="ch">주제</p><p class="cap">기사에서 꼭 다뤄줬으면 하는 내용을 알려주세요.</p>
+        <div class="grid">
+          <div class="full"><label for="ev_theme">전체 주제</label><input id="ev_theme"></div>
+          <div class="full"><label for="ev_sess">세션명</label><textarea id="ev_sess" rows="3"></textarea><div class="hint">한 줄에 한 세션씩 적어주세요.</div></div>
+          <div class="full"><label for="ev_focus">강조하고 싶은 세부 주제</label><textarea id="ev_focus" rows="3"></textarea></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <fieldset>
+      <legend>작성자</legend><p class="ch">작성자</p><p class="cap">확인이 필요할 때 홍보팀이 연락드립니다. 연락처는 홍보팀만 볼 수 있어요.</p>
+      <div class="grid">
+        <div><label for="w_name">이름·소속 <b>*</b></label><input id="w_name" placeholder="예: 홍길동 / 심장내과"></div>
+        <div><label for="w_tel">연락처 (내선)</label><input id="w_tel" inputmode="tel"></div>
+        <div class="full"><label for="w_memo">홍보팀에 남길 말</label><textarea id="w_memo" rows="2" placeholder="사진 보유 여부, 게재 희망 호 등"></textarea></div>
+      </div>
+    </fieldset>
+
+    <div class="foot"><button class="go" id="goBtn" type="submit">접수하기</button><span class="msg" id="msg" role="status"></span></div>
+  </form>
+</section>
+
+<section id="viewList" hidden>
+  <div class="sum" id="sum" role="group" aria-label="상태별 보기"></div>
+  <div class="bar">
+    <select id="fType" aria-label="유형"><option value="">전체 유형</option><option value="dj">동정</option><option value="ev">행사</option></select>
+    <input id="q" type="search" placeholder="이름·학회·행사명·부서 검색" aria-label="검색">
+    <button class="sm" id="reload" type="button">새로고침</button>
+  </div>
+  <p class="note" id="state"></p>
+  <div id="list"></div>
+</section>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="pwForm">
+    <h2 style="font-size:18px;margin:0 0 6px">홍보팀 로그인</h2>
+    <p class="sub" style="margin-bottom:14px">확인·기사화 표기는 홍보팀만 수정할 수 있습니다.</p>
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호">
+    <p class="msg err" id="pwMsg" style="margin:8px 0 0"></p>
+    <div class="acts" style="justify-content:flex-end;margin-top:14px">
+      <button class="sm" type="button" id="pwCancel">취소</button>
+      <button class="sm pri" type="submit">확인</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+/* ▼ 앱스 스크립트 웹 앱 URL을 붙여넣으세요 (…/exec 로 끝나는 주소) */
+const API='https://script.google.com/macros/s/AKfycbz6pAwWtglvIwUSMk_peBdCwJdeG0ISDe1tZW3XpfcCiYkyKJhOEL5dpjXs_Pe_-Hid/exec';
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let docs=[],kind='dj',pw='',admin=false,loading=false;
+const open=new Set();
+try{pw=sessionStorage.getItem('pw')||''}catch(e){}
+
+const call=async body=>{
+  if(!/^https:\/\/script\.google\.com\//.test(API))throw new Error('API 주소가 설정되지 않았습니다.');
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,pw})});
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+};
+
+/* 탭 */
+const show=t=>{$('#tabForm').setAttribute('aria-selected',t==='f');$('#tabList').setAttribute('aria-selected',t==='l');$('#viewForm').hidden=t!=='f';$('#viewList').hidden=t!=='l'};
+$('#tabForm').onclick=()=>show('f');$('#tabList').onclick=()=>{show('l');load()};
+
+/* 유형 전환 */
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fDj').hidden=kind!=='dj';$('#fEv').hidden=kind!=='ev';$('#msg').textContent=''});
+
+/* 수상자 행 */
+let awN=0;
+const addAw=()=>{const i=awN++;const d=document.createElement('div');d.className='aw';d.innerHTML=
+`<div><label for="a_dept${i}">진료과·부서 <b>*</b></label><input id="a_dept${i}" data-f="dept"></div>
+<div><label for="a_name${i}">이름 <b>*</b></label><input id="a_name${i}" data-f="name"></div>
+<div><label for="a_role${i}">직책</label><input id="a_role${i}" data-f="role" placeholder="예: 과장"></div>
+<div><label for="a_pos${i}">직위</label><input id="a_pos${i}" data-f="pos" placeholder="예: 교수"></div>
+<button type="button" class="x" aria-label="수상자 삭제">×</button>`;
+d.querySelector('.x').onclick=()=>{if($('#awards').children.length>1)d.remove()};$('#awards').append(d)};
+addAw();$('#addAw').onclick=addAw;
+
+const v=id=>$('#'+id).value.trim();
+const collect=()=>{
+  const base={kind,writer:v('w_name'),tel:v('w_tel'),memo:v('w_memo')};
+  if(kind==='dj'){
+    const aw=[...document.querySelectorAll('#awards .aw')].map(r=>{const o={};r.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>o.dept||o.name||o.role||o.pos);
+    return {...base,aw,awardees:aw.map(a=>[a.dept,a.name,a.role,a.pos].filter(Boolean).join(' ')).join('\n'),date:v('dj_date'),prize:v('dj_prize'),conf:v('dj_conf'),titleEn:v('dj_en'),titleKo:v('dj_ko')};
+  }
+  return {...base,name:v('ev_name'),host:v('ev_host'),place:v('ev_place'),date:v('ev_date'),end:v('ev_end'),theme:v('ev_theme'),sessions:v('ev_sess'),focus:v('ev_focus')};
+};
+const missing=d=>{
+  const m=[];
+  if(d.kind==='dj'){if(!d.aw.length||d.aw.some(a=>!a.dept||!a.name))m.push('수상자 진료과·이름');if(!d.date)m.push('날짜');if(!d.conf)m.push('학회명')}
+  else{if(!d.name)m.push('행사명');if(!d.host)m.push('주관 부서');if(!d.date)m.push('날짜')}
+  if(!d.writer)m.push('작성자');return m;
+};
+const say=(t,err)=>{const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')};
+
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=collect(),m=missing(d);
+  if(m.length)return say(m.join(', ')+'을(를) 입력해 주세요.',true);
+  delete d.aw;
+  $('#goBtn').disabled=true;say('접수 중…');
+  try{const r=await call({action:'submit',data:d});
+    if(!r.ok)throw new Error(r.error);
+    $('#f').reset();$('#awards').innerHTML='';addAw();say('접수되었습니다. 감사합니다.');docs=null;
+  }catch(err){say('접수에 실패했습니다. 잠시 후 다시 시도해 주세요.',true)}
+  $('#goBtn').disabled=false;
+});
+
+/* 목록 */
+const CHECK={new:'미확인',ok:'확인완료'};
+const PUB={wait:'검토 전',yes:'기사화',hold:'보류',no:'미게재'};
+const fmtD=s=>s?String(s).replace(/-/g,'.'):'';
+const title=d=>{if(d.kind!=='dj')return d.name||'';const l=String(d.awardees||'').split('\n').filter(Boolean);return `${l[0]||''}${l.length>1?` 외 ${l.length-1}명`:''} · ${d.conf||''}`};
+const dateStr=d=>fmtD(d.date)+(d.end&&d.end!==d.date?' ~ '+fmtD(d.end):'');
+const fields=d=>d.kind==='dj'?[
+  ['수상자',d.awardees],['날짜',dateStr(d)],['수상명',d.prize],['학회·학술명',d.conf],['논문 (영문)',d.titleEn],['논문 (국문)',d.titleKo]
+]:[
+  ['행사명',d.name],['주관·주최',d.host],['날짜',dateStr(d)],['장소',d.place],['전체 주제',d.theme],['세션명',d.sessions],['강조 세부 주제',d.focus]
+];
+const common=d=>[['작성자',d.writer],['연락처',admin?d.tel:''],['남긴 말',d.memo],['접수일',d.createdAt]];
+const dl=list=>`<dl>${list.filter(f=>f[1]).map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`;
+
+const STATS=[['','전체'],['new','미확인'],['ok','확인완료'],['pub','기사화'],['hold','보류·미게재']];
+const stMatch=(r,s)=>!s||(s==='new'&&r.check!=='ok')||(s==='ok'&&r.check==='ok')||(s==='pub'&&r.pub==='yes')||(s==='hold'&&(r.pub==='hold'||r.pub==='no'));
+let fs='';
+function render(){
+  const all=docs||[];
+  $('#cnt').textContent=docs?all.length:'';
+  const ft=$('#fType').value,q=$('#q').value.trim().toLowerCase();
+  const base=all.filter(d=>!ft||d.kind===ft);
+  $('#sum').innerHTML=STATS.map(([k,t])=>`<button type="button" class="pill" data-s="${k}" aria-pressed="${fs===k}">${t}<b>${base.filter(d=>stMatch(d.review||{},k)).length}</b></button>`).join('');
+  const rows=base.filter(d=>stMatch(d.review||{},fs)&&(!q||[title(d),d.prize,d.host,d.place,d.writer,d.awardees].join(' ').toLowerCase().includes(q)));
+  if(!rows.length){$('#list').innerHTML=`<p class="empty">${all.length?'조건에 맞는 접수 건이 없어요.':docs?'아직 접수된 소식이 없어요.':'불러오는 중…'}</p>`;return}
+  $('#list').innerHTML=rows.map(d=>{const r=d.review||{},id=d.id;
+    const ck=r.check==='ok',pb=r.pub||'wait',op=open.has(id);
+    return `<div class="item${op?' open':''}" data-id="${esc(id)}">
+<button class="row" type="button" aria-expanded="${op}">
+<span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span>
+<span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}${d.place?' · '+esc(d.place):''}</span></span>
+<span class="chips"><span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${r.issue?' · '+esc(r.issue):''}</span></span>
+<span class="arr" aria-hidden="true">▼</span>
+</button>
+<div class="det">
+<div class="box"><h4>접수 내용</h4>${dl([...fields(d),...common(d)])}</div>
+${admin?`<div class="box pr"><h4>홍보팀 표기</h4><div class="adm">
+<div><label>확인 여부</label><select data-r="check">${Object.entries(CHECK).map(([k,t])=>`<option value="${k}"${(r.check||'new')===k?' selected':''}>${t}</option>`).join('')}</select></div>
+<div><label>기사화 여부</label><select data-r="pub">${Object.entries(PUB).map(([k,t])=>`<option value="${k}"${pb===k?' selected':''}>${t}</option>`).join('')}</select></div>
+<div><label>게재 호</label><input data-r="issue" value="${esc(r.issue)}" placeholder="예: 12월 15일호"></div>
+<div class="full"><label>홍보팀 메모</label><input data-r="note" value="${esc(r.note)}"></div>
+</div></div>
+<div class="acts"><button class="sm pri" data-a="save" type="button">표기 저장</button><button class="sm" data-a="copy" type="button">내용 복사</button><span class="msg" data-m></span><button class="sm del" data-a="del" type="button">삭제</button></div>`
+:`${r.note?`<div class="box pr"><h4>홍보팀 메모</h4><p style="margin:0;white-space:pre-wrap">${esc(r.note)}</p></div>`:''}<div class="acts"><button class="sm" data-a="copy" type="button">내용 복사</button></div>`}
+</div></div>`}).join('');
+}
+$('#fType').onchange=render;$('#q').oninput=render;
+$('#sum').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;fs=fs===b.dataset.s?'':b.dataset.s;render()});
+
+async function load(){
+  if(loading)return;loading=true;$('#state').textContent='불러오는 중…';render();
+  try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);
+    docs=r.rows||[];admin=!!r.admin;if(!admin&&pw){pw='';try{sessionStorage.removeItem('pw')}catch(_){}}setLock();
+    $('#state').textContent='항목을 누르면 상세 내용이 열립니다. 최신 접수순';
+  }catch(err){$('#state').textContent='목록을 불러오지 못했습니다. 새로고침 해 주세요.'}
+  loading=false;render();
+}
+$('#reload').onclick=load;
+
+$('#list').addEventListener('click',async e=>{
+  const it=e.target.closest('.item');if(!it)return;const id=it.dataset.id;const rec=(docs||[]).find(x=>x.id===id);if(!rec)return;
+  if(e.target.closest('.row')){open.has(id)?open.delete(id):open.add(id);render();return}
+  const btn=e.target.closest('[data-a]');if(!btn)return;const a=btn.dataset.a;const m=it.querySelector('[data-m]');
+  if(a==='copy'){const t=[...fields(rec),...common(rec)].filter(f=>f[1]).map(f=>`${f[0]}: ${f[1]}`).join('\n');
+    try{await navigator.clipboard.writeText(t);btn.textContent='복사됨'}catch(_){btn.textContent='복사 실패'}
+    setTimeout(()=>{btn.textContent='내용 복사'},1500);return}
+  if(!admin)return;
+  if(a==='save'){const rv={};it.querySelectorAll('[data-r]').forEach(i=>rv[i.dataset.r]=i.value.trim());
+    if(m){m.className='msg';m.textContent='저장 중…'}
+    try{const r=await call({action:'review',id,review:rv});if(!r.ok)throw 0;rec.review=rv;if(m)m.textContent='저장됨';
+      setTimeout(render,700)}catch(_){if(m){m.textContent='저장 실패';m.className='msg err'}}}
+  if(a==='del'){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='한 번 더 누르면 삭제';return}
+    try{const r=await call({action:'delete',id});if(!r.ok)throw 0;docs=docs.filter(x=>x.id!==id);open.delete(id);render()}catch(_){if(m){m.textContent='삭제 실패';m.className='msg err'}}}
+});
+
+/* 홍보팀 로그인 */
+const ICON_L='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const ICON_U='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
+function setLock(){const b=$('#lockBtn');b.innerHTML=admin?ICON_U+'홍보팀 모드 · 로그아웃':ICON_L+'홍보팀 로그인';b.classList.toggle('on',admin)}
+setLock();
+$('#lockBtn').onclick=()=>{if(admin){admin=false;pw='';try{sessionStorage.removeItem('pw')}catch(e){}setLock();docs&&docs.forEach(d=>d.tel='');render();return}
+  $('#pw').value='';$('#pwMsg').textContent='';try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
+$('#pwCancel').onclick=()=>$('#dlg').close();
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();
+  const tryPw=$('#pw').value;$('#pwMsg').textContent='확인 중…';
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'login',pw:tryPw})}).then(x=>x.json());
+    if(!r.ok){$('#pwMsg').textContent='비밀번호가 맞지 않습니다.';return}
+    pw=tryPw;try{sessionStorage.setItem('pw',pw)}catch(_){}
+    $('#dlg').close();show('l');load();
+  }catch(_){$('#pwMsg').textContent='연결에 실패했습니다.'}});
+
+render();
+if(pw)load();
+}
+</script>
+</body>
+</html>
