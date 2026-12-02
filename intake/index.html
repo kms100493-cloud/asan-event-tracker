@@ -113,6 +113,29 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
 }
 @media(prefers-reduced-motion:no-preference){.item.open .det{animation:fd .18s ease}@keyframes fd{from{opacity:0;transform:translateY(-3px)}}}
 @media(prefers-reduced-motion:reduce){.arr{transition:none}}
+
+@media(min-width:641px){
+.wrap{padding:16px 20px 40px}
+header{margin-bottom:10px}
+h1{font-size:24px}
+.tabs{margin-bottom:10px}
+.tab{min-height:36px;padding:6px 14px;font-size:14px}
+.card{padding:16px 18px}
+.cap{margin:0 0 8px;font-size:12px}
+.seg{margin-bottom:12px}
+.seg button{min-height:34px;padding:6px 22px}
+fieldset{padding:12px 0 0;margin:0 0 12px}
+.grid{gap:8px 12px}
+label{margin-bottom:3px;font-size:12px}
+input,select,textarea{min-height:36px;padding:7px 10px;font-size:15px}
+textarea{min-height:52px}
+.aw{gap:6px;margin-bottom:6px}
+.x{height:36px}
+.add{padding:5px 12px;min-height:32px}
+.hint{margin-top:2px}
+.foot{padding-top:12px}
+.go{min-height:40px;padding:9px 26px}
+}
 </style>
 </head>
 <body>
@@ -153,7 +176,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
           <div><label for="dj_prize">수상명</label><input id="dj_prize" placeholder="예: 우수논문상, 젊은연구자상"></div>
           <div class="full"><label for="dj_conf">학회 / 학술대회명 <b>*</b></label><input id="dj_conf"></div>
           <div class="full"><label for="dj_en">논문 제목 (영문)</label><textarea id="dj_en" rows="2"></textarea></div>
-          <div class="full"><label for="dj_ko">논문 제목 (국문)</label><textarea id="dj_ko" rows="2"></textarea></div>
+          <div class="full"><label for="dj_ko">논문 제목 (국문) <b>*</b></label><textarea id="dj_ko" rows="2"></textarea></div>
         </div>
       </fieldset>
     </div>
@@ -173,7 +196,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
       <fieldset>
         <legend>주제</legend><p class="ch">주제</p><p class="cap">기사에서 꼭 다뤄줬으면 하는 내용을 알려주세요.</p>
         <div class="grid">
-          <div class="full"><label for="ev_theme">전체 주제</label><input id="ev_theme"></div>
+          <div class="full"><label for="ev_theme">전체 주제 <b>*</b></label><input id="ev_theme"></div>
           <div class="full"><label for="ev_sess">세션명</label><textarea id="ev_sess" rows="3"></textarea><div class="hint">한 줄에 한 세션씩 적어주세요.</div></div>
           <div class="full"><label for="ev_focus">강조하고 싶은 세부 주제</label><textarea id="ev_focus" rows="3"></textarea></div>
         </div>
@@ -275,8 +298,8 @@ const collect=()=>{
 };
 const missing=d=>{
   const m=[];
-  if(d.kind==='dj'){if(!d.aw.length||d.aw.some(a=>!a.dept||!a.name))m.push('수상자 진료과·이름');if(!d.date)m.push('날짜');if(!d.conf)m.push('학회명')}
-  else{if(!d.name)m.push('행사명');if(!d.host)m.push('주관 부서');if(!d.date)m.push('날짜')}
+  if(d.kind==='dj'){if(!d.aw.length||d.aw.some(a=>!a.dept||!a.name))m.push('수상자 진료과·이름');if(!d.date)m.push('날짜');if(!d.conf)m.push('학회명');if(!d.titleKo)m.push('논문 제목(국문)')}
+  else{if(!d.name)m.push('행사명');if(!d.host)m.push('주관 부서');if(!d.date)m.push('날짜');if(!d.theme)m.push('전체 주제')}
   if(!d.writer)m.push('담당자 이름');if(!d.tel)m.push('내선번호');return m;
 };
 const say=(t,err)=>{const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')};
