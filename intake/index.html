@@ -95,6 +95,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .box{background:#f4f5f7;border:1px solid #e9ecef;border-radius:10px;padding:14px 16px;margin-bottom:10px}
 .box h4{margin:0 0 8px;font-size:13px;color:var(--ink2);font-weight:600}
 .box.pr{background:#eef6f3;border-color:#d6e9e2}.box.pr h4{color:var(--ac)}
+.box.pr h4 .done{margin-left:6px;font-size:11px;font-weight:600;color:#fff;background:var(--ac);border-radius:999px;padding:1px 8px;vertical-align:1px}
 dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:5px 14px;margin:0;font-size:15px}
 dt{color:var(--ink3)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .adm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -372,6 +373,8 @@ const dl=list=>`<dl>${list.filter(f=>f[1]).map(f=>`<dt>${esc(f[0])}</dt><dd>${es
 const STATS=[['','전체'],['new','미확인'],['ok','확인완료'],['pub','기사화'],['hold','보류·미게재']];
 const stMatch=(r,s)=>!s||(s==='new'&&r.check!=='ok')||(s==='ok'&&r.check==='ok')||(s==='pub'&&r.pub==='yes')||(s==='hold'&&(r.pub==='hold'||r.pub==='no'));
 let fs='';
+const editing=new Set();
+const reviewed=r=>r.check==='ok'||(r.pub&&r.pub!=='wait')||!!r.issue||!!r.note;
 function render(){
   const all=docs||[];
   
@@ -391,13 +394,15 @@ function render(){
 </button>
 <div class="det">
 <div class="box"><h4>접수 내용</h4>${dl([...fields(d),...common(d)])}</div>
-${admin?`<div class="box pr"><h4>홍보팀 표기</h4><div class="adm">
+${admin&&reviewed(r)&&!editing.has(id)?`<div class="box pr"><h4>홍보팀 표기 <span class="done">입력 완료</span></h4>${dl([['확인 여부',CHECK[ck?'ok':'new']],['기사화 여부',PUB[pb]||'검토 전'],['게재 호',r.issue],['홍보팀 메모',r.note]])}</div>
+<div class="acts"><button class="sm" data-a="edit" type="button">표기 수정</button><button class="sm" data-a="copy" type="button">내용 복사</button><span class="msg" data-m></span><button class="sm del" data-a="del" type="button">삭제</button></div>`
+:admin?`<div class="box pr"><h4>홍보팀 표기</h4><div class="adm">
 <div><label>확인 여부</label><select data-r="check">${Object.entries(CHECK).map(([k,t])=>`<option value="${k}"${(r.check||'new')===k?' selected':''}>${t}</option>`).join('')}</select></div>
 <div><label>기사화 여부</label><select data-r="pub">${Object.entries(PUB).map(([k,t])=>`<option value="${k}"${pb===k?' selected':''}>${t}</option>`).join('')}</select></div>
 <div><label>게재 호</label><input data-r="issue" value="${esc(r.issue)}" placeholder="예: 12월 15일호"></div>
 <div class="full"><label>홍보팀 메모</label><input data-r="note" value="${esc(r.note)}"></div>
 </div></div>
-<div class="acts"><button class="sm pri" data-a="save" type="button">표기 저장</button><button class="sm" data-a="copy" type="button">내용 복사</button><span class="msg" data-m></span><button class="sm del" data-a="del" type="button">삭제</button></div>`
+<div class="acts"><button class="sm pri" data-a="save" type="button">표기 저장</button>${editing.has(id)?'<button class="sm" data-a="cancel" type="button">취소</button>':''}<button class="sm" data-a="copy" type="button">내용 복사</button><span class="msg" data-m></span><button class="sm del" data-a="del" type="button">삭제</button></div>`
 :`${r.note?`<div class="box pr"><h4>홍보팀 메모</h4><p style="margin:0;white-space:pre-wrap">${esc(r.note)}</p></div>`:''}<div class="acts"><button class="sm" data-a="copy" type="button">내용 복사</button></div>`}
 </div></div>`}).join('');
 }
@@ -438,10 +443,12 @@ $('#list').addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(t);btn.textContent='복사됨'}catch(_){btn.textContent='복사 실패'}
     setTimeout(()=>{btn.textContent='내용 복사'},1500);return}
   if(!admin)return;
+  if(a==='edit'){editing.add(id);render();return}
+  if(a==='cancel'){editing.delete(id);render();return}
   if(a==='save'){const rv={};it.querySelectorAll('[data-r]').forEach(i=>rv[i.dataset.r]=i.value.trim());
     if(m){m.className='msg';m.textContent='저장 중…'}
-    try{const r=await call({action:'review',id,review:rv});if(!r.ok)throw 0;rec.review=rv;if(m)m.textContent='저장됨';
-      setTimeout(render,700)}catch(_){if(m){m.textContent='저장 실패';m.className='msg err'}}}
+    try{const r=await call({action:'review',id,review:rv});if(!r.ok)throw 0;rec.review=rv;editing.delete(id);if(m)m.textContent='저장됨';
+      setTimeout(render,500)}catch(_){if(m){m.textContent='저장 실패';m.className='msg err'}}}
   if(a==='del'){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='한 번 더 누르면 삭제';return}
     try{const r=await call({action:'delete',id});if(!r.ok)throw 0;docs=docs.filter(x=>x.id!==id);open.delete(id);render()}catch(_){if(m){m.textContent='삭제 실패';m.className='msg err'}}}
 });
