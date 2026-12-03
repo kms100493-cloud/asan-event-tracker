@@ -63,6 +63,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .chk:has(input:checked){border-color:var(--ac);background:var(--acs);color:var(--ac)}
 .pnote{display:none;margin:6px 2px 0;font-size:13px;color:var(--red)}
 .full:has(#ev_photo:checked) .pnote{display:block}
+.shootrow{background:#fff8ec;border:1px solid #f3dcb0;border-radius:8px;padding:8px 10px}
+.shootrow label{color:#b06d00;font-weight:600}
 .chip.photo{background:var(--orgs);color:#b06d00}
 .aw{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:8px;align-items:end}
 .x{border:0;background:var(--line2);color:var(--ink3);border-radius:8px;height:44px;cursor:pointer;font-size:18px}
@@ -358,6 +360,9 @@ $('#f').addEventListener('submit',async e=>{
 /* 목록 */
 const CHECK={new:'미확인',ok:'확인완료'};
 const PUB={wait:'검토 전',yes:'기사화',hold:'보류',no:'미게재'};
+const SHOOT={wait:'검토 전',yes:'촬영 가능',no:'촬영 불가'};
+const shootOf=d=>SHOOT[(d.review||{}).shoot]?(d.review||{}).shoot:'wait';
+const photoChip=d=>{if(!wantPhoto(d))return '';const k=shootOf(d);return k==='yes'?'<span class="chip ok">촬영 가능</span>':k==='no'?'<span class="chip no">촬영 불가</span>':'<span class="chip photo">사진 촬영 요청</span>'};
 const wantPhoto=d=>/^(true|o|y|yes|필요|요청)$/i.test(String(d.photo??'').trim());
 const fmtD=s=>s?String(s).replace(/-/g,'.'):'';
 const title=d=>{if(d.kind!=='dj')return d.name||'';const l=String(d.awardees||'').split('\n').filter(Boolean);return `${l[0]||''}${l.length>1?` 외 ${l.length-1}명`:''} · ${d.conf||''}`};
@@ -374,7 +379,7 @@ const STATS=[['','전체'],['new','미확인'],['ok','확인완료'],['pub','기
 const stMatch=(r,s)=>!s||(s==='new'&&r.check!=='ok')||(s==='ok'&&r.check==='ok')||(s==='pub'&&r.pub==='yes')||(s==='hold'&&(r.pub==='hold'||r.pub==='no'));
 let fs='';
 const editing=new Set();
-const reviewed=r=>r.check==='ok'||(r.pub&&r.pub!=='wait')||!!r.issue||!!r.note;
+const reviewed=r=>(r.shoot&&r.shoot!=='wait')||r.check==='ok'||(r.pub&&r.pub!=='wait')||!!r.issue||!!r.note;
 function render(){
   const all=docs||[];
   
@@ -389,14 +394,15 @@ function render(){
 <button class="row" type="button" aria-expanded="${op}">
 <span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span>
 <span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}${d.place?' · '+esc(d.place):''}</span></span>
-<span class="chips">${wantPhoto(d)?'<span class="chip photo">사진 촬영 요청</span>':''}<span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${r.issue?' · '+esc(r.issue):''}</span></span>
+<span class="chips">${photoChip(d)}<span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${r.issue?' · '+esc(r.issue):''}</span></span>
 <span class="arr" aria-hidden="true">▼</span>
 </button>
 <div class="det">
 <div class="box"><h4>접수 내용</h4>${dl([...fields(d),...common(d)])}</div>
-${admin&&reviewed(r)&&!editing.has(id)?`<div class="box pr"><h4>홍보팀 표기 <span class="done">입력 완료</span></h4>${dl([['확인 여부',CHECK[ck?'ok':'new']],['기사화 여부',PUB[pb]||'검토 전'],['게재 호',r.issue],['홍보팀 메모',r.note]])}</div>
+${admin&&reviewed(r)&&!editing.has(id)?`<div class="box pr"><h4>홍보팀 표기 <span class="done">입력 완료</span></h4>${dl([['사진 촬영',wantPhoto(d)?SHOOT[shootOf(d)]:''],['확인 여부',CHECK[ck?'ok':'new']],['기사화 여부',PUB[pb]||'검토 전'],['게재 호',r.issue],['홍보팀 메모',r.note]])}</div>
 <div class="acts"><button class="sm" data-a="edit" type="button">표기 수정</button><button class="sm" data-a="copy" type="button">내용 복사</button><span class="msg" data-m></span><button class="sm del" data-a="del" type="button">삭제</button></div>`
 :admin?`<div class="box pr"><h4>홍보팀 표기</h4><div class="adm">
+${wantPhoto(d)?`<div class="full shootrow"><label>사진 촬영 가능 여부 <b>*</b></label><select data-r="shoot">${Object.entries(SHOOT).map(([k,t])=>`<option value="${k}"${shootOf(d)===k?' selected':''}>${t}</option>`).join('')}</select><div class="hint">촬영 요청 건은 가능·불가를 정해야 확인완료로 저장할 수 있습니다.</div></div>`:''}
 <div><label>확인 여부</label><select data-r="check">${Object.entries(CHECK).map(([k,t])=>`<option value="${k}"${(r.check||'new')===k?' selected':''}>${t}</option>`).join('')}</select></div>
 <div><label>기사화 여부</label><select data-r="pub">${Object.entries(PUB).map(([k,t])=>`<option value="${k}"${pb===k?' selected':''}>${t}</option>`).join('')}</select></div>
 <div><label>게재 호</label><input data-r="issue" value="${esc(r.issue)}" placeholder="예: 12월 15일호"></div>
@@ -429,7 +435,7 @@ async function searchMine(){
     const rows=(res.rows||[]).filter(d=>mineDigits(d.tel)===q).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
     $('#mineMsg').textContent=rows.length?rows.length+'건을 찾았습니다.':'이 내선번호로 접수된 건이 없습니다.';
     $('#mineList').innerHTML=rows.map(d=>{const rv=d.review||{},ck=rv.check==='ok',pb=rv.pub||'wait';
-      return `<div class="item open"><div class="row" style="cursor:default"><span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span><span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}</span></span><span class="chips"><span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${rv.issue?' · '+esc(rv.issue):''}</span></span></div><div class="det" style="display:block">${dl([...fields(d),...common(d)])}</div></div>`}).join('');
+      return `<div class="item open"><div class="row" style="cursor:default"><span class="type ${d.kind==='dj'?'t-dj':'t-ev'}">${d.kind==='dj'?'동정':'행사'}</span><span><span class="ttl">${esc(title(d))}</span><span class="meta">${esc(dateStr(d))}${d.prize?' · '+esc(d.prize):''}${d.host?' · '+esc(d.host):''}</span></span><span class="chips">${photoChip(d)}<span class="chip${ck?' ok':' wait'}">${CHECK[ck?'ok':'new']}</span><span class="chip${pb==='yes'?' ok':(pb==='no'||pb==='hold')?' no':''}">${esc(PUB[pb]||'검토 전')}${rv.issue?' · '+esc(rv.issue):''}</span></span></div><div class="det" style="display:block">${dl([...fields(d),...common(d)])}</div></div>`}).join('');
   }catch(err){$('#mineMsg').textContent='조회에 실패했습니다. 잠시 후 다시 시도해 주세요.'}
 }
 $('#mineBtn').onclick=searchMine;
@@ -446,6 +452,7 @@ $('#list').addEventListener('click',async e=>{
   if(a==='edit'){editing.add(id);render();return}
   if(a==='cancel'){editing.delete(id);render();return}
   if(a==='save'){const rv={};it.querySelectorAll('[data-r]').forEach(i=>rv[i.dataset.r]=i.value.trim());
+    if(wantPhoto(rec)&&rv.check==='ok'&&(!rv.shoot||rv.shoot==='wait')){if(m){m.className='msg err';m.textContent='사진 촬영 가능 여부를 먼저 정해 주세요.'}return}
     if(m){m.className='msg';m.textContent='저장 중…'}
     try{const r=await call({action:'review',id,review:rv});if(!r.ok)throw 0;rec.review=rv;editing.delete(id);if(m)m.textContent='저장됨';
       setTimeout(render,500)}catch(_){if(m){m.textContent='저장 실패';m.className='msg err'}}}
