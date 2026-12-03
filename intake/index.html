@@ -29,6 +29,11 @@ h1{font-size:28px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.02em
 .lock{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:40px}
 .lock svg{width:15px;height:15px}
 .lock.on{background:var(--acb);color:var(--ac);border-color:transparent}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.lock.share{color:var(--ac);border-color:#c3e4da;background:var(--acs)}
+#shareDlg{max-width:480px}
+#shareDlg textarea{min-height:120px;height:auto;font-size:15px;line-height:1.6}
+#shareDlg .linkbox{display:block;margin-top:4px;padding:9px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ac);overflow-wrap:anywhere}
 .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
 .tab{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:inherit;font-size:15px;font-weight:500;color:var(--ink2);cursor:pointer;min-height:42px}
 .tab svg{width:16px;height:16px}
@@ -160,7 +165,10 @@ fieldset{padding-top:10px;margin-bottom:10px}
     <p class="sub">서울아산 홍보팀<br><br>수상·학술 동정과 부서 행사 소식을 받아 검토 후 병원보에 소개합니다. 접수되면 담당자가 연락드립니다.</p>
 <p class="credit" style="position:fixed;right:16px;bottom:12px;margin:0">제작: 김미소 · 이다예</p>
       </div>
-  <button class="lock" id="lockBtn" type="button"></button>
+  <div class="hbtns">
+    <button class="lock share" id="shareBtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>링크 및 메시지 복사하기</button>
+    <button class="lock" id="lockBtn" type="button"></button>
+  </div>
 </header>
 
 <div class="tabs" role="tablist">
@@ -263,6 +271,21 @@ fieldset{padding-top:10px;margin-bottom:10px}
       <button class="sm pri" type="submit">확인</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="shareDlg">
+  <h2 style="font-size:18px;margin:0 0 6px">접수 링크 보내기</h2>
+  <p class="sub" style="margin-bottom:14px">메시지는 자유롭게 고칠 수 있습니다. 복사하면 메시지 아래에 링크가 붙습니다.</p>
+  <label for="shareMsg">메시지</label>
+  <textarea id="shareMsg" rows="5"></textarea>
+  <label style="margin-top:12px">링크</label>
+  <span class="linkbox" id="shareLink"></span>
+  <div class="acts" style="justify-content:flex-end;margin-top:16px">
+    <button class="sm" type="button" id="shareReset">원래 문구로</button>
+    <button class="sm" type="button" id="shareClose">닫기</button>
+    <button class="sm pri" type="button" id="shareCopy">복사</button>
+  </div>
+  <p class="msg" id="shareInfo" role="status" style="margin:8px 0 0;text-align:right"></p>
 </dialog>
 
 <script>
@@ -439,6 +462,27 @@ $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();
     pw=tryPw;try{sessionStorage.setItem('pw',pw)}catch(_){}
     $('#dlg').close();show('l');load();
   }catch(_){$('#pwMsg').textContent='연결에 실패했습니다.'}});
+
+/* 링크 및 메시지 복사 */
+const SHARE_URL='https://kms100493-cloud.github.io/asan-event-tracker/intake/';
+const SHARE_MSG='안녕하세요, 서울아산병원 홍보팀입니다.\n병원보에 게재를 원하시는 인사동정이나 행사가 있다면 아래 주소로 접수해주세요.\n담당자 검토 후 연락 드리겠습니다. 감사합니다.';
+$('#shareLink').textContent=SHARE_URL;
+$('#shareBtn').onclick=()=>{
+  if(!$('#shareMsg').value.trim())$('#shareMsg').value=SHARE_MSG;
+  $('#shareInfo').textContent='';
+  try{$('#shareDlg').showModal()}catch(e){$('#shareDlg').setAttribute('open','')}
+};
+$('#shareClose').onclick=()=>$('#shareDlg').close();
+$('#shareReset').onclick=()=>{$('#shareMsg').value=SHARE_MSG;$('#shareInfo').textContent=''};
+$('#shareCopy').onclick=async()=>{
+  const t=$('#shareMsg').value.trim()+'\n\n'+SHARE_URL;
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(_){
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    $('#shareDlg').append(ta);ta.select();try{ok=document.execCommand('copy')}catch(__){}ta.remove();
+  }
+  const m=$('#shareInfo');m.className='msg'+(ok?'':' err');m.textContent=ok?'복사되었습니다. 메신저에 붙여 넣으세요.':'복사에 실패했습니다. 직접 선택해 복사해 주세요.';
+};
 
 render();
 if(pw)load();
